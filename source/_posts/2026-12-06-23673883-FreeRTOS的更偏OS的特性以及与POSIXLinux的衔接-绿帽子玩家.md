@@ -1,0 +1,186 @@
+---
+title: "FreeRTOS的更偏OS的特性以及与POSIX/Linux的衔接 - 绿帽子玩家"
+tags:
+  - "计算机"
+categories:
+  - "博客园"
+date: "2026-12-06 19:55:00"
+updated: "2026-12-06 19:55:00"
+cnblogs_url: "https://www.cnblogs.com/greenpia/p/23673883"
+cnblogs_full: true
+cnblogs_source_hash: "d695fdf8ded7cc41bbe9f9c98b06e43fc19872f1f4c3cf43db616a82275fa298"
+cnblogs_content_hash: "de7db33172bcf48685c4d5df288c570e18dffc761242d5c872cf81c9d51db8fb"
+---
+
+信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的 感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了 呃呃呃计算机。。。 先是调度器。。。 Linux: CFS, 采用完全公平调度（如 Linux CFS），动态调整优先级，防止线程饥饿，保证所有任务都能推进，但不保证绝对响应时间。 调度器调度TCB底层为红黑树，排队依据为vruntime: 和实际占用cpu时间，线程优先级(nice值)有关 与我们相关的。。。 nice renice chrt # 666 top htop # 上面两个相当于JLink ? #include...
+<!-- more -->
+
+<p>信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的</p>
+<p>感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了<br>
+<s>呃呃呃计算机。。。</s></p>
+<p>先是调度器。。。</p>
+<h2 id="linux">Linux:</h2>
+<p>CFS, 采用完全公平调度（如 Linux CFS），动态调整优先级，防止线程饥饿，保证所有任务都能推进，但不保证绝对响应时间。<br>
+调度器调度TCB底层为红黑树，排队依据为vruntime: 和实际占用cpu时间，线程优先级(nice值)有关</p>
+<p>与我们相关的。。。</p>
+<pre><code class="language-bash">nice
+renice
+
+chrt # 666
+
+top
+htop
+# 上面两个相当于JLink ?
+</code></pre>
+<pre><code class="language-cpp">#include &lt;sys/resource.h&gt;
+// 将当前进程 (0) 的 nice 值设为 -5
+setpriority(PRIO_PROCESS, 0, -5);
+
+</code></pre>
+<h3 id="vruntime">vruntime</h3>
+<hr>
+<p>&amp;&amp; Cgroup: RT组调度，任务占cpu时限限制(CPU 带宽限制)，/sys/fs/cgroup （其实就是对于线程占用cpu时间管理器）</p>
+<p>还有 /dev/watchdog -&gt; IWDG (或者借助Daemon, systemd来看程序是否跑飞)</p>
+<pre><code class="language-cpp">// C
+#include &lt;pthread.h&gt;
+
+int pthread_create(pthread_t *thread, // 强制要求的线程句柄
+                   const pthread_attr_t *attr, // 反正是一些打包的配置吧
+                   void *(*start_routine)(void *), // 线程入口函数
+                   void *arg); // 线程入口函数的参数
+
+typedef struct {
+  int detachstate;    // 线程的分离状态
+  int schedpolicy;  // 线程调度策略
+  struct sched_param schedparam;  // 线程的调度参数
+  int inheritsched;   // 线程的继承性
+  int scope;         // 线程的作用域
+  size_t guardsize; // 线程栈末尾的警戒缓冲区大小
+  int stackaddr_set;
+  void* stackaddr;      // 线程栈的位置
+  size_t stacksize;       // 线程栈的大小
+}pthread_attr_t;
+// 谢谢 https://www.cnblogs.com/baiduboy/p/6037677.html
+#include &lt;sched.h&gt;
+
+struct sched_param 
+{ 
+    int32_t  sched_priority; 
+    int32_t  sched_curpriority; 
+    union 
+    { 
+        int32_t  reserved[8]; 
+        struct 
+        {    
+            int32_t  __ss_low_priority;  
+            int32_t  __ss_max_repl;  
+            struct timespec     __ss_repl_period;   
+            struct timespec     __ss_init_budget;   
+        }           __ss;   
+    }           __ss_un;    
+}
+
+#define sched_ss_low_priority   __ss_un.__ss.__ss_low_priority
+#define sched_ss_max_repl       __ss_un.__ss.__ss_max_repl
+#define sched_ss_repl_period    __ss_un.__ss.__ss_repl_period
+#define sched_ss_init_budget    __ss_un.__ss.__ss_init_budget
+
+// C++
+// Linux环境下，C++的std::thread库底层是对pthread的封装
+#include &lt;thread&gt;
+
+template&lt;typename _Callable, typename... _Args, typename = _Require&lt;__not_same&lt;_Callable&gt;&gt;&gt;
+explicit thread(_Callable&amp;&amp; __f, _Args&amp;&amp;... __args)
+// __f: 任意可调用对象，支持普通函数、Lambda 表达式、函数对象（仿函数）以及类的成员函数指针
+// _Args&amp;&amp;... __args: 传递给 f 的可变参数列表，可以来std::ref() std::cref()
+</code></pre>
+<p>我已放在了<a href="https://github.com/greeopia/pi4b-practise/blob/main/learning%2FlearnThread.cpp" target="_blank" rel="noopener nofollow">github</a><br>
+std::unique_lock -&gt; 更灵活的std::lock_guard</p>
+<h2 id="rtos">RTOS:</h2>
+<p>当然是手给优先级的了（）调度器调度TCB底层为双向链表+bitmap(什么优先级位图)，<a href="https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/89592801dd8b73329a7583719b7e3567b50910e5/tasks.c" target="_blank" rel="noopener nofollow">源码</a></p>
+<pre><code class="language-c">// Tasks
+ BaseType_t xTaskCreate( TaskFunction_t pvTaskCode,
+                         const char * const pcName,
+                         const configSTACK_DEPTH_TYPE uxStackDepth,
+                         void *pvParameters,
+                         UBaseType_t uxPriority,
+                         TaskHandle_t *pxCreatedTask
+                       );
+// TaskFunction_t pvTaskCode, void *pvParameters, TaskHandle_t *pxCreatedTask
+// 任务函数签名固定为 void(void *) 传 pvParameters
+// 然后是uxStackDepth uxPriority, stack大小和优先级
+// pxCreatedTask 传控制线程的标志符
+</code></pre>
+<p><a href="https://zhuanlan.zhihu.com/p/601893971" target="_blank" rel="noopener nofollow">https://zhuanlan.zhihu.com/p/601893971</a> 哇这个看不懂哇，只是想搜RTOS的join和detach的</p>
+<p>eee...<br>
+docker的命名卷和挂载卷。。。可移植性和方便（直接指定mount目录）的冲突</p>
+<h3 id="线程延时">线程延时：</h3>
+<hr>
+<p>Linux:</p>
+<pre><code class="language-cpp">std::this_thread::sleep_for(std::chrono::seconds(1)); std::this_thread::sleep_for(std::chrono::milliseconds(1)); std::this_thread::sleep_for(std::chrono::microseconds(1));
+</code></pre>
+<p>FreeRTOS(CMSIS):</p>
+<pre><code class="language-c">osDelay(1); vTaskDelay(pdMS_TO_TICKS(1000));
+</code></pre>
+<h3 id="信号量">信号量:</h3>
+<hr>
+<p>Linux:<br>
+(当然就没有任务和中断之间的了)<br>
+感谢学长开源<br>
+<s>不贴嘿嘿</s></p>
+<p>FreeRTOS:<br>
+<a href="https://greeopia.github.io/20261112/2026-11-12-23627253-FreeRTOS-2-%E7%BB%BF%E5%B8%BD%E5%AD%90%E7%8E%A9%E5%AE%B6/" target="_blank" rel="noopener nofollow">引用一下</a><br>
+不过注意一下如果是按键的话使用了RTOS这样的任务的方式就不要再使用EXTI了<br>
+xSemaphoreTake( xSemaphore, xBlockTime )</p>
+<p>在中断中:</p>
+<pre><code class="language-c">void vExampleISR( void ) {
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+    // 1. 在中断中释放信号量，唤醒等待的任务
+    xSemaphoreGiveFromISR( xBinarySemaphore1, &amp;xHigherPriorityTaskWoken ); // 多了一种抢占的来源是吧（），可以从某个任务中触发的的中断之后跳到另一个任务
+    xSemaphoreGiveFromISR( xBinarySemaphore2, &amp;xHigherPriorityTaskWoken );
+    
+    // 2. 如果唤醒了更高优先级的任务，请求在中断退出时立即进行上下文切换
+    portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+}
+
+// 如果有涉及到了按键消抖
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+  static uint32_t debounceTime = 0;
+  uint32_t now = HAL_GetTick();
+  if((GPIO_Pin == GPIO_PIN_9) &amp;&amp; (now - debounceTime &gt; 10)) {
+    xSemaphoreGive(xBuzzerSemphr);|
+    debounceTime = now;
+}
+// 注意中断优先级和任务优先级
+// 这里也有不可抢占（）
+
+</code></pre>
+<p>如果是二进制信号量 + dma的组合...<br>
+嗯。。对于我想要做的树莓派的视频传输部分来说，这一个是有用的，不过我可能并不怎么需要了解？<br>
+说是这种组合可以用消息队列来代替<br>
+<s>HAL库的dma还是太简单了</s><br>
+这样用dma还是很简单，任务函数里面DMA发送后等取信号就好</p>
+<p>计数信号量：</p>
+<pre><code class="language-c">xSemaphoreCreateCounting( uxMaxCount, uxInitialCount )  // 计数信号量
+uxSemaphoreGetCount( xSemaphore ) // 计数信号量
+uxSemaphoreGetCountFromISR( xSemaphore ) // 计数信号量
+
+xSemaphoreGive( xSemaphore )    
+xSemaphoreGiveFromISR( xSemaphore, pxHigherPriorityTaskWoken ) 
+</code></pre>
+<p><img src="/images/cnblogs/23673883-3818850-20261203023323732-860113148-9b22cdd84c.png" alt="image" loading="lazy" class="lazyload"><br>
+？！强强！？</p>
+<h3 id="软件定时器其实要说这对于模拟很多东西很友好的-非常重要">软件定时器：(其实要说这对于模拟很多东西很友好的, 非常重要)</h3>
+<hr>
+<p>FreeRTOS:</p>
+<p>Linux:</p>
+<h3 id="消息队列--mailbox">消息队列 &amp;&amp; mailbox</h3>
+<hr>
+<p>这个会很常用吧</p>
+<p>FreeRTOS:</p>
+<p>Linux:<br>
+依赖于 &lt;semaphore.h&gt; or 原生的 &lt;mqueue.h&gt;</p>
+<blockquote>
+<h2 id="编辑中20261206">编辑中20261206</h2>
+</blockquote>
