@@ -5,11 +5,11 @@ tags:
 categories:
   - "博客园"
 date: "2026-12-06 19:55:00"
-updated: "2026-12-06 19:55:00"
+updated: "2026-12-14 20:50:00"
 cnblogs_url: "https://www.cnblogs.com/greenpia/p/23673883"
 cnblogs_full: true
-cnblogs_source_hash: "d695fdf8ded7cc41bbe9f9c98b06e43fc19872f1f4c3cf43db616a82275fa298"
-cnblogs_content_hash: "de7db33172bcf48685c4d5df288c570e18dffc761242d5c872cf81c9d51db8fb"
+cnblogs_source_hash: "dde924dc319031322a43fc7c8b457f26bd79d6e7be8c31437e24fab6a8e5ca50"
+cnblogs_content_hash: "0866abe421c7a2af8d754ec7cc2512fd0224fc47d18bceeee04a180af7f3b8ee"
 ---
 
 信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的 感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了 呃呃呃计算机。。。 先是调度器。。。 Linux: CFS, 采用完全公平调度（如 Linux CFS），动态调整优先级，防止线程饥饿，保证所有任务都能推进，但不保证绝对响应时间。 调度器调度TCB底层为红黑树，排队依据为vruntime: 和实际占用cpu时间，线程优先级(nice值)有关 与我们相关的。。。 nice renice chrt # 666 top htop # 上面两个相当于JLink ? #include...
@@ -174,11 +174,93 @@ xSemaphoreGiveFromISR( xSemaphore, pxHigherPriorityTaskWoken )
 <h3 id="软件定时器其实要说这对于模拟很多东西很友好的-非常重要">软件定时器：(其实要说这对于模拟很多东西很友好的, 非常重要)</h3>
 <hr>
 <p>FreeRTOS:</p>
+<pre><code class="language-c">
+</code></pre>
 <p>Linux:</p>
 <h3 id="消息队列--mailbox">消息队列 &amp;&amp; mailbox</h3>
 <hr>
 <p>这个会很常用吧</p>
 <p>FreeRTOS:</p>
+<pre><code class="language-c">/*
+ * Definition of the queue used by the scheduler.
+ * Items are queued by copy, not reference.  
+ */
+typedef struct QueueDefinition 
+{
+    int8_t * pcHead;          
+    int8_t * pcWriteTo;       
+
+    union
+    {
+        QueuePointers_t xQueue;    
+        SemaphoreData_t xSemaphore; 
+    } u;
+
+    List_t xTasksWaitingToSend;            
+    List_t xTasksWaitingToReceive;        
+
+    volatile UBaseType_t uxMessagesWaiting; 
+    UBaseType_t uxLength;                   
+    UBaseType_t uxItemSize;                
+
+    volatile int8_t cRxLock;               
+    volatile int8_t cTxLock;                
+
+    #if ( ( configSUPPORT_STATIC_ALLOCATION == 1 ) &amp;&amp; ( configSUPPORT_DYNAMIC_ALLOCATION == 1 ) )
+        uint8_t ucStaticallyAllocated; 
+    #endif
+
+    #if ( configUSE_QUEUE_SETS == 1 )
+        struct QueueDefinition * pxQueueSetContainer;
+    #endif
+
+    #if ( configUSE_TRACE_FACILITY == 1 )
+        UBaseType_t uxQueueNumber;
+        uint8_t ucQueueType;
+    #endif
+} xQUEUE;
+
+typedef xQUEUE Queue_t;
+
+</code></pre>
+<p>emm 我也不知道为什么 Queue_t 要设为static... Queue_t 可以算是一个基础设施了</p>
+<pre><code class="language-c">/*
+ * Definition of the only type of object that a list can contain.
+ */
+struct xLIST;
+struct xLIST_ITEM
+{         
+    configLIST_VOLATILE TickType_t xItemValue;         
+    struct xLIST_ITEM * configLIST_VOLATILE pxNext;   
+    struct xLIST_ITEM * configLIST_VOLATILE pxPrevious;
+    void * pvOwner;                                
+    struct xLIST * configLIST_VOLATILE pxContainer;           
+};
+typedef struct xLIST_ITEM ListItem_t;
+
+#if ( configUSE_MINI_LIST_ITEM == 1 )
+    struct xMINI_LIST_ITEM
+    {
+        configLIST_VOLATILE TickType_t xItemValue;
+        struct xLIST_ITEM * configLIST_VOLATILE pxNext;
+        struct xLIST_ITEM * configLIST_VOLATILE pxPrevious;
+    };
+    typedef struct xMINI_LIST_ITEM MiniListItem_t;
+#else
+    typedef struct xLIST_ITEM      MiniListItem_t;
+#endif
+
+/*
+ * Definition of the type of queue used by the scheduler.
+ */
+typedef struct xLIST
+{     
+    configLIST_VOLATILE UBaseType_t uxNumberOfItems;
+    ListItem_t * configLIST_VOLATILE pxIndex; 
+    MiniListItem_t xListEnd;                    
+} List_t;
+
+</code></pre>
 <p>Linux:<br>
 依赖于 &lt;semaphore.h&gt; or 原生的 &lt;mqueue.h&gt;</p>
 <blockquote>
