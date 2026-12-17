@@ -5,11 +5,11 @@ tags:
 categories:
   - "博客园"
 date: "2026-12-06 19:55:00"
-updated: "2026-12-14 20:50:00"
+updated: "2026-12-18 03:00:00"
 cnblogs_url: "https://www.cnblogs.com/greenpia/p/23673883"
 cnblogs_full: true
-cnblogs_source_hash: "dde924dc319031322a43fc7c8b457f26bd79d6e7be8c31437e24fab6a8e5ca50"
-cnblogs_content_hash: "0866abe421c7a2af8d754ec7cc2512fd0224fc47d18bceeee04a180af7f3b8ee"
+cnblogs_source_hash: "3057d9eeb5b02cb218fdd5126de5aef4200fc500a7b299332ac1a5040dd4cffa"
+cnblogs_content_hash: "c0f6601965b012b513e0373edcd4d7f2ecde049220c6943db78a53fd8a7463e8"
 ---
 
 信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的 感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了 呃呃呃计算机。。。 先是调度器。。。 Linux: CFS, 采用完全公平调度（如 Linux CFS），动态调整优先级，防止线程饥饿，保证所有任务都能推进，但不保证绝对响应时间。 调度器调度TCB底层为红黑树，排队依据为vruntime: 和实际占用cpu时间，线程优先级(nice值)有关 与我们相关的。。。 nice renice chrt # 666 top htop # 上面两个相当于JLink ? #include...
@@ -262,7 +262,15 @@ typedef struct xLIST
 
 </code></pre>
 <p>Linux:<br>
-依赖于 &lt;semaphore.h&gt; or 原生的 &lt;mqueue.h&gt;</p>
+依赖于 &lt;semaphore.h&gt; or 原生的 &lt;mqueue.h&gt;<br>
+只要涉及到dma就很恶心啊。。。什么dma CB(链表) 和 mailbox 打配合<br>
+前面stm32标准库里只usart+dma发送的函数就能搞死我。。。iic spi等事务性uart的dma更是不敢想；什么USART_IT_IDLE USART_IT_TC DMA_IT_HT DMA_IT_TC 变着法子来搞我<br>
+/dev/vcio /dev/gpiochipX /dev/mem</p>
+<p>/dev/* : open -&gt; ioctl -&gt; mmap :read/write<br>
+can 视作 socket ，要用再看</p>
 <blockquote>
-<h2 id="编辑中20261206">编辑中20261206</h2>
+<p>我可以在只有两路pwm的情况下产生18对pwm波.jpeg</p>
+</blockquote>
+<blockquote>
+<h2 id="编辑中20261218">编辑中20261218</h2>
 </blockquote>
