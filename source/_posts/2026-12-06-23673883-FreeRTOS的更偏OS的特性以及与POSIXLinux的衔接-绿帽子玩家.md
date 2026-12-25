@@ -5,19 +5,91 @@ tags:
 categories:
   - "博客园"
 date: "2026-12-06 19:55:00"
-updated: "2026-12-19 23:22:00"
+updated: "2026-12-26 01:33:00"
 cnblogs_url: "https://www.cnblogs.com/greenpia/p/23673883"
 cnblogs_full: true
-cnblogs_source_hash: "61e68814cb2f2c2915aa0393e7436c6e07ce976b5d016fccce6c38aea019ef7b"
-cnblogs_content_hash: "b8a398fb83ef19f3abd32f8718bdc99416cd3eb130e1168bc85750a017b812be"
+cnblogs_source_hash: "32bb61eb5d2a318f3de9379d2205bb1c5729f6892e89414716b9727775abed88"
+cnblogs_content_hash: "9dfc1499a93184dd0136354df41b09497be0b4792540bdf13d346a3d9f41f7b2"
 ---
 
-信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的 感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了 呃呃呃计算机。。。 先是调度器。。。 Linux: CFS, 采用完全公平调度（如 Linux CFS），动态调整优先级，防止线程饥饿，保证所有任务都能推进，但不保证绝对响应时间。 调度器调度TCB底层为红黑树，排队依据为vruntime: 和实际占用cpu时间，线程优先级(nice值)有关 与我们相关的。。。 nice renice chrt # 666 top htop # 上面两个相当于JLink ? #include...
+信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的 感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了 呃呃呃计算机。。。 前置：linux中的进程和线程 进程由mmu分配页表而来，资源分配和地址空间隔离的单位 我们std::thread pthread_create() 的是线程 只有 同一可执行文件中的fork() / 不同可执行程序间 会有多进程 （可以说RTOS的任务切换是同一进程的多线程操作） 注意 .data .bss .heap .stack .text .rodata 同页表（同进程间的线程通信）:...
 <!-- more -->
 
 <p>信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的</p>
 <p>感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了<br>
 <s>呃呃呃计算机。。。</s></p>
+<blockquote>
+<p>前置：linux中的进程和线程<br>
+进程由mmu分配页表而来，资源分配和地址空间隔离的单位<br>
+我们std::thread pthread_create() 的是线程<br>
+只有 同一可执行文件中的fork() / 不同可执行程序间 会有多进程<br>
+（可以说RTOS的任务切换是同一进程的多线程操作）<br>
+注意 .data .bss .heap .stack .text .rodata<br>
+同页表（同进程间的线程通信）: std::mutex std::conditional_variable std::atomic<typename t=""> std::counting_semaphore/std::binary_semaphore<br>
+不同进程间的通信 : 见 <a href="https://www.cnblogs.com/huansky/p/13170125.html" target="_blank">https://www.cnblogs.com/huansky/p/13170125.html</a> &amp;&amp; <a href="https://www.runoob.com/knowledge/operating-systems-fundamentals/interprocess-communication.html" target="_blank" rel="noopener nofollow">https://www.runoob.com/knowledge/operating-systems-fundamentals/interprocess-communication.html</a></typename></p>
+</blockquote>
+<blockquote>
+<h2 id="一进程级-api管地址空间组配额进程级调度与内存">一、进程级 API（管地址空间、组配额、进程级调度与内存）</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left">类别</th>
+<th style="text-align: left">常见 API / 入口</th>
+<th style="text-align: left">简要讲解</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left">创建 / 替换 / 退出</td>
+<td style="text-align: left"><code>fork()</code>、<code>execve()</code>、<code>waitpid()</code>、<code>_exit()</code></td>
+<td style="text-align: left">复制出新进程或替换映像；属于多进程边界，不在单进程多线程原语内。</td>
+</tr>
+<tr>
+<td style="text-align: left">进程级优先级</td>
+<td style="text-align: left"><code>setpriority(PRIO_PROCESS, pid, nice)</code>、<code>getpriority()</code></td>
+<td style="text-align: left">按进程维度改 <code>nice</code> 值（传 <code>0</code> 表示当前进程）；和 CFS <code>vruntime</code> 挂钩。</td>
+</tr>
+<tr>
+<td style="text-align: left">进程级调度策略</td>
+<td style="text-align: left"><code>sched_setscheduler(pid, policy, &amp;param)</code></td>
+<td style="text-align: left">设 <code>SCHED_OTHER</code> / <code>SCHED_FIFO</code> / <code>SCHED_RR</code> 等；需要相应权限（如 <code>CAP_SYS_NICE</code>）。</td>
+</tr>
+<tr>
+<td style="text-align: left">地址空间 / 锁内存</td>
+<td style="text-align: left"><code>mlockall(MCL_CURRENT | MCL_FUTURE)</code>、<code>mmap()</code></td>
+<td style="text-align: left">锁住整块进程地址空间防缺页（Page Fault），或做映射；注意 <code>RLIMIT_MEMLOCK</code> 上限。</td>
+</tr>
+<tr>
+<td style="text-align: left">资源组 / 带宽限制</td>
+<td style="text-align: left">cgroups v2（<code>/sys/fs/cgroup</code>）</td>
+<td style="text-align: left">管 CPU 带宽、内存上限与线程模式分组；偏系统/容器级治理，不是同步原语。</td>
+</tr>
+<tr>
+<td style="text-align: left">进程级信号与守护</td>
+<td style="text-align: left"><code>sigaction()</code>、<code>/dev/watchdog</code>、<code>systemd</code></td>
+<td style="text-align: left">信号默认投递到进程级（需配合线程掩码路由）；看门狗/服务管理器用于防跑飞与拉起。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="二线程级-api管执行流栈属性亲和性局部同步">二、线程级 API（管执行流、栈/属性、亲和性、局部同步）</h2>
+<h3 id="1-c-stdthread--stdthis_thread偏-raii-外壳">1. C++ <code>std::thread</code> / <code>std::this_thread</code>（偏 RAII 外壳）</h3>
+<ul>
+<li><code>std::thread(f, args...)</code>：类型擦除后启动线程，析构若仍 <code>joinable()</code> 会触发 <code>std::terminate()</code>。</li>
+<li><code>join()</code> / <code>detach()</code>：显式回收或分离生命周期；移动构造/赋值转移所有权。</li>
+<li><code>native_handle()</code>：掏出底层原生句柄（Linux 下通常对应 <code>pthread_t</code>），用来补齐标准库没暴露的策略配置。</li>
+<li><code>std::this_thread::get_id()</code> / <code>yield()</code> / <code>sleep_for()</code> / <code>sleep_until()</code>：当前线程查 ID、让出时间片、相对/绝对休眠。</li>
+</ul>
+<h3 id="2-posix-pthread_偏显式控制与-rt-衔接">2. POSIX <code>pthread_*</code>（偏显式控制与 RT 衔接）</h3>
+<ul>
+<li><code>pthread_create(&amp;tid, &amp;attr, fn, arg)</code>：创建线程；线程属性继承（<code>PTHREAD_INHERIT_SCHED</code> vs <code>PTHREAD_EXPLICIT_SCHED</code>）在创建前定好最稳。</li>
+<li><code>pthread_attr_setstacksize()</code> / <code>pthread_attr_setstack()</code>：控栈大小或自定义栈内存，对应 RTOS 建任务时的 <code>uxStackDepth</code> / 静态栈。</li>
+<li><code>pthread_setschedparam()</code> / <code>pthread_setschedprio()</code>：改指定线程的调度策略与优先级，最接近 RTOS 手动调任务优先级。</li>
+<li><code>pthread_setaffinity_np()</code> / <code>pthread_getaffinity_np()</code>：把线程钉在指定 CPU 核上（<code>cpu_set_t</code>），减少跨核迁移与 cache 抖动。</li>
+<li><code>pthread_setname_np()</code>：给线程起名字，方便 <code>top -H</code>、<code>htop</code> 线程视图或调试器定位。</li>
+<li><code>pthread_sigmask()</code> / <code>sigwait()</code>：线程级屏蔽/同步等待信号，避免异步信号处理器里乱调非异步信号安全函数。</li>
+</ul>
+</blockquote>
+<p>这篇文章暂且只涉及单进程</p>
 <p>先是调度器。。。</p>
 <h2 id="linux">Linux:</h2>
 <p>CFS, 采用完全公平调度（如 Linux CFS），动态调整优先级，防止线程饥饿，保证所有任务都能推进，但不保证绝对响应时间。<br>
@@ -262,7 +334,7 @@ typedef struct xLIST
 
 </code></pre>
 <p>Linux:<br>
-依赖于 &lt;semaphore.h&gt; or 原生的 &lt;mqueue.h&gt;<br>
+依赖于 &lt;semaphore.h&gt;<br>
 只要涉及到dma就很恶心啊。。。什么dma CB(链表) 和 mailbox 打配合<br>
 前面stm32标准库里只usart+dma发送的函数就能搞死我。。。iic spi等事务性uart的dma更是不敢想；什么USART_IT_IDLE USART_IT_TC DMA_IT_HT DMA_IT_TC 变着法子来搞我</p>
 <blockquote>
@@ -276,5 +348,5 @@ can 视作 socket ，要用再看</p>
 <p>我可以在只有两路pwm的情况下产生18对pwm波.jpeg</p>
 </blockquote>
 <blockquote>
-<h2 id="编辑中20261218">编辑中20261218</h2>
+<h2 id="编辑中20261226">编辑中20261226</h2>
 </blockquote>
