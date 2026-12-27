@@ -5,17 +5,18 @@ tags:
 categories:
   - "博客园"
 date: "2026-12-06 19:55:00"
-updated: "2026-12-26 01:33:00"
+updated: "2026-12-27 16:41:00"
 cnblogs_url: "https://www.cnblogs.com/greenpia/p/23673883"
 cnblogs_full: true
-cnblogs_source_hash: "32bb61eb5d2a318f3de9379d2205bb1c5729f6892e89414716b9727775abed88"
-cnblogs_content_hash: "9dfc1499a93184dd0136354df41b09497be0b4792540bdf13d346a3d9f41f7b2"
+cnblogs_source_hash: "eb20e02be471413b43e75b2557a5b76654de3bdb1c2331b984137fd68a1f5ee6"
+cnblogs_content_hash: "f71643929e7e8a6f5810d90afb4326d4defd9faba4fb7fc7be13b7240e32f35c"
 ---
 
-信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的 感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了 呃呃呃计算机。。。 前置：linux中的进程和线程 进程由mmu分配页表而来，资源分配和地址空间隔离的单位 我们std::thread pthread_create() 的是线程 只有 同一可执行文件中的fork() / 不同可执行程序间 会有多进程 （可以说RTOS的任务切换是同一进程的多线程操作） 注意 .data .bss .heap .stack .text .rodata 同页表（同进程间的线程通信）:...
+信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的 好像还有 mutex (EventGroup 用的少不看) ; Stream Buffer / Message Buffer ; TaskNotify ; 感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了 呃呃呃计算机。。。 前置：linux中的进程和线程 进程由mmu分配页表而来，资源分配和地址空间隔离的单位 我们std::thread pthread_create() 的是线程 只有 同一可执行文件中的fork() / 不同可执行程序间 会有多进程...
 <!-- more -->
 
-<p>信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的</p>
+<p>信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的<br>
+好像还有 mutex (EventGroup 用的少不看) ; Stream Buffer / Message Buffer ; TaskNotify ;</p>
 <p>感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了<br>
 <s>呃呃呃计算机。。。</s></p>
 <blockquote>
@@ -347,6 +348,7 @@ can 视作 socket ，要用再看</p>
 <blockquote>
 <p>我可以在只有两路pwm的情况下产生18对pwm波.jpeg</p>
 </blockquote>
+<p>epoll -&gt; timerfd eventfd signalfd pidfd pipe2/FIFO mqd_t io_uring</p>
 <blockquote>
-<h2 id="编辑中20261226">编辑中20261226</h2>
+<h2 id="编辑中20261227">编辑中20261227</h2>
 </blockquote>
