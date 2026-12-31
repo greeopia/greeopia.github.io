@@ -5,11 +5,11 @@ tags:
 categories:
   - "博客园"
 date: "2026-12-06 19:55:00"
-updated: "2026-12-27 16:41:00"
+updated: "2026-12-30 14:34:00"
 cnblogs_url: "https://www.cnblogs.com/greenpia/p/23673883"
 cnblogs_full: true
-cnblogs_source_hash: "eb20e02be471413b43e75b2557a5b76654de3bdb1c2331b984137fd68a1f5ee6"
-cnblogs_content_hash: "f71643929e7e8a6f5810d90afb4326d4defd9faba4fb7fc7be13b7240e32f35c"
+cnblogs_source_hash: "8d42058921827ad943acfe296e6d77a13f6148205d32b8030341b0b48c2f6219"
+cnblogs_content_hash: "8acdbdca45e2e39cf8d60da5aed6a9089a9ef23c913fd057694eda2e47bf7291"
 ---
 
 信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的 好像还有 mutex (EventGroup 用的少不看) ; Stream Buffer / Message Buffer ; TaskNotify ; 感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了 呃呃呃计算机。。。 前置：linux中的进程和线程 进程由mmu分配页表而来，资源分配和地址空间隔离的单位 我们std::thread pthread_create() 的是线程 只有 同一可执行文件中的fork() / 不同可执行程序间 会有多进程...
@@ -245,9 +245,17 @@ xSemaphoreGiveFromISR( xSemaphore, pxHigherPriorityTaskWoken )
 <p><img src="/images/cnblogs/23673883-3818850-20261203023323732-860113148-9b22cdd84c.png" alt="image" loading="lazy" class="lazyload"><br>
 ？！强强！？</p>
 <h3 id="软件定时器其实要说这对于模拟很多东西很友好的-非常重要">软件定时器：(其实要说这对于模拟很多东西很友好的, 非常重要)</h3>
-<hr>
+<h2 id="但其实没什么好说的">但其实没什么好说的</h2>
 <p>FreeRTOS:</p>
-<pre><code class="language-c">
+<pre><code class="language-c">// typedef void (*TimerCallbackFunction_t)(TimerHandle_t xTimer);
+TimerHandle_t Timer = xTimerCreate("Timer",
+                                  pdMS_TO_TICKS(100),/* 定时器周期 100ms */
+                                  pdTRUE,/* 周期模式 */
+                                  1,/* 为每个计时器分配一个索引的唯一ID */
+                                  (TimerCallbackFunction_t)Timer_cb); 
+if (Timer != NULL) {
+    xTimerStart(Timer, 0);
+}
 </code></pre>
 <p>Linux:</p>
 <h3 id="消息队列--mailbox">消息队列 &amp;&amp; mailbox</h3>
