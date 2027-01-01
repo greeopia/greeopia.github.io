@@ -5,11 +5,11 @@ tags:
 categories:
   - "博客园"
 date: "2026-12-06 19:55:00"
-updated: "2026-12-30 14:34:00"
+updated: "2026-12-31 22:51:00"
 cnblogs_url: "https://www.cnblogs.com/greenpia/p/23673883"
 cnblogs_full: true
-cnblogs_source_hash: "8d42058921827ad943acfe296e6d77a13f6148205d32b8030341b0b48c2f6219"
-cnblogs_content_hash: "8acdbdca45e2e39cf8d60da5aed6a9089a9ef23c913fd057694eda2e47bf7291"
+cnblogs_source_hash: "23cc21d8c6f07c5a857dbace4b22e4a3cab20d5f5c2c19332e344398a5863b0f"
+cnblogs_content_hash: "7b8004df6d3fba85465b2d3fb77f29975d6c5cfa3803075813c62d64ca2203f2"
 ---
 
 信号量，锁，线程，消息队列，mailbox，软件定时器 啥啥的 好像还有 mutex (EventGroup 用的少不看) ; Stream Buffer / Message Buffer ; TaskNotify ; 感谢咲夜学长的博客，基本上可以让我将RTOS的概念与Linux的对照，为了不打扰他这里就不贴链接了 呃呃呃计算机。。。 前置：linux中的进程和线程 进程由mmu分配页表而来，资源分配和地址空间隔离的单位 我们std::thread pthread_create() 的是线程 只有 同一可执行文件中的fork() / 不同可执行程序间 会有多进程...
@@ -194,6 +194,12 @@ docker的命名卷和挂载卷。。。可移植性和方便（直接指定mount
 </code></pre>
 <p>FreeRTOS(CMSIS):</p>
 <pre><code class="language-c">osDelay(1); vTaskDelay(pdMS_TO_TICKS(1000));
+BaseType_t xTaskDelayUntil( TickType_t *pxPreviousWakeTime,
+                            const TickType_t xTimeIncrement );
+
+xTaskGetTickCount()
+xTaskGetTickCountFromISR()
+
 </code></pre>
 <h3 id="信号量">信号量:</h3>
 <hr>
